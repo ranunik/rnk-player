@@ -514,21 +514,24 @@
         function unlockMediaElements() {
             if (isMediaUnlocked) return;
             try {
+                // Фікс: запам'ятовуємо намір програвання до того, як play() запустить подію 'playing'
+                const intendedPlayState = isPlaying;
+                
                 if (!deckB.src) deckB.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
                 
                 const playPromiseA = deckA.play();
                 if (playPromiseA !== undefined) {
-                    playPromiseA.then(() => { if (!isPlaying || activeDeck !== deckA) deckA.pause(); }).catch(() => {});
+                    playPromiseA.then(() => { if (!intendedPlayState || activeDeck !== deckA) deckA.pause(); }).catch(() => {});
                 }
                 
                 const playPromiseB = deckB.play();
                 if (playPromiseB !== undefined) {
-                    playPromiseB.then(() => { if (!isPlaying || activeDeck !== deckB) deckB.pause(); }).catch(() => {});
+                    playPromiseB.then(() => { if (!intendedPlayState || activeDeck !== deckB) deckB.pause(); }).catch(() => {});
                 }
                 
                 const playPromiseVid = bgVideo.play();
                 if (playPromiseVid !== undefined) {
-                    playPromiseVid.then(() => { if (!isPlaying || !playlist[currentTrackIndex].video) bgVideo.pause(); }).catch(() => {});
+                    playPromiseVid.then(() => { if (!intendedPlayState || !playlist[currentTrackIndex].video) bgVideo.pause(); }).catch(() => {});
                 }
                 
                 isMediaUnlocked = true;
