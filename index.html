@@ -1372,6 +1372,35 @@
         volumeWrapperEl.addEventListener('mouseenter', () => { clearTimeout(volumeHideTimeout); volumeWrapperEl.classList.remove('force-hide'); });
         volumeWrapperEl.addEventListener('focusin', () => { clearTimeout(volumeHideTimeout); volumeWrapperEl.classList.remove('force-hide'); });
 
+        // 🔊 Зміна гучності коліщатком миші (десктоп)
+        function applyVolumeStep(delta) {
+            userVolume = Math.max(0, Math.min(1, parseFloat((userVolume + delta).toFixed(2))));
+            volumeSlider.value = userVolume;
+            if (!isAutomixing) activeDeck.volume = userVolume;
+            updateVolumeIcon(userVolume);
+
+            clearTimeout(volumeHideTimeout);
+            volumeWrapperEl.classList.remove('force-hide');
+            volumeHideTimeout = setTimeout(() => {
+                volumeSlider.blur();
+                volumeWrapperEl.classList.add('force-hide');
+            }, 2000);
+        }
+
+        container.addEventListener('wheel', (e) => {
+            if (container.classList.contains('is-mobile')) return;
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.05 : -0.05;
+            applyVolumeStep(delta);
+        }, { passive: false });
+
+        volumeWrapperEl.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const delta = e.deltaY < 0 ? 0.05 : -0.05;
+            applyVolumeStep(delta);
+        }, { passive: false });
+
         shuffleBtn.addEventListener('click', function() {
             haptics.tap(); isShuffle = !isShuffle; 
             this.classList.toggle('active-green', isShuffle); this.setAttribute('aria-pressed', isShuffle);
