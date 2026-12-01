@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
     <title>RNK-SYNC Ultimate Dynamic Island Player</title>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -356,6 +358,52 @@
 </div>
 
 <script>
+    const ALLOWED_EXACT_HOSTS = [
+        window.location.hostname,
+        'svyatoslavblogger.wixsite.com'
+    ];
+    const ALLOWED_HOST_SUFFIXES = [
+        '.filesusr.com',
+        '.wix.com',
+        '.wixstudio.com',
+        '.wixstatic.com'
+    ];
+
+    function isAllowedHost(hostname) {
+        if (!hostname) return false;
+        const host = hostname.toLowerCase();
+        if (ALLOWED_EXACT_HOSTS.includes(host)) return true;
+        return ALLOWED_HOST_SUFFIXES.some(suffix => host.endsWith(suffix));
+    }
+
+    function isEmbedAllowed() {
+        if (window.self === window.top) return true;
+
+        try {
+            if (window.location.ancestorOrigins && window.location.ancestorOrigins.length > 0) {
+                return Array.from(window.location.ancestorOrigins).every(origin => {
+                    try {
+                        return isAllowedHost(new URL(origin).hostname);
+                    } catch {
+                        return false;
+                    }
+                });
+            }
+        } catch (e) {
+            // Фолбек на document.referrer для браузерів без ancestorOrigins (наприклад, Firefox)
+        }
+
+        if (document.referrer) {
+            try {
+                return isAllowedHost(new URL(document.referrer).hostname);
+            } catch {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
     const initializePlayer = () => {
         if (typeof ColorThief === 'undefined') {
             setTimeout(initializePlayer, 50);
@@ -1030,13 +1078,8 @@
             bgVideo.classList.remove('loaded');
             bgPoster.classList.remove('loaded');
 
-            let proxyUrl = coverUrl;
-            if (!coverUrl.startsWith('data:') && !coverUrl.startsWith('blob:') && !coverUrl.startsWith('./')) {
-                proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(coverUrl)}&w=150&output=webp`;
-            }
-            
             islandCover.crossOrigin = "anonymous";
-            islandCover.src = proxyUrl; 
+            islandCover.src = coverUrl;
 
             if (!playlist[currentTrackIndex].video) {
                 bgVideo.style.display = 'none';
@@ -1649,10 +1692,19 @@
         loadToDeck(activeDeck, currentTrackIndex, false);
     };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializePlayer);
-    } else {
+    const startApp = () => {
+        if (!isEmbedAllowed()) {
+            const playerEl = document.getElementById('player-container');
+            if (playerEl) playerEl.remove();
+            return;
+        }
         initializePlayer();
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startApp);
+    } else {
+        startApp();
     }
 </script>
 
